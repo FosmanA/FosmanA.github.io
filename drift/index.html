@@ -61,6 +61,7 @@
   .lede{margin:22px 0 0;max-width:30em;font-size:clamp(1.05rem,2.4vw,1.25rem);color:var(--ink-2);text-wrap:pretty}
   .lede strong{color:var(--ink);font-weight:600}
   .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+  .hint{margin:14px 0 0;font-size:14px;color:var(--ink-3)}
   .btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 22px;border-radius:14px;
     font-weight:600;text-decoration:none;border:1px solid var(--line);background:var(--surface-2)}
   .btn--primary{background:var(--sodium);border-color:var(--sodium);color:var(--on-sodium)}
@@ -152,9 +153,10 @@
         <h1 lang="en">Drift</h1>
         <p class="lede" data-i18n-html="lede"><strong>A library of living wallpapers</strong> for your home and lock screen: short loops shared by people. Or make your own from the photos, GIFs and videos on your phone.</p>
         <div class="actions">
-          <a class="btn btn--primary" href="https://play.google.com/store/apps/details?id=com.foalkan.drift" data-i18n="play">Get it on Google Play</a>
+          <a class="btn btn--primary" id="get" href="https://play.google.com/store/apps/details?id=com.foalkan.drift" data-i18n="play">Get it on Google Play</a>
           <a class="btn" href="#inside" data-i18n="inside">See what's inside</a>
         </div>
+        <p class="hint" id="iab-hint" hidden data-i18n="iab">Not opening? Tap the three dots at the top, then "Open in Chrome".</p>
       </div>
       <div class="stage">
         <div class="phone live" id="live" role="img" data-i18n-aria="liveAlt"
@@ -248,12 +250,29 @@
 </div>
 
 <script>
+// In-app browsers (Instagram, Facebook) keep an https Play link inside their own web view, or drop it: the store never opens.
+// On Android the button carries the intent link Google Play's own "See in Play Store app" button uses, with the https page
+// as its fallback. The install referrer says where the visit came from (Instagram tags its bio link with utm_source=ig).
+(() => {
+  const ua = navigator.userAgent || '';
+  if (!/Android/i.test(ua)) return;
+  const inApp = /Instagram|FBAN|FBAV|FB_IAB/i.test(ua);
+  const fromIg = /Instagram/i.test(ua) || new URLSearchParams(location.search).get('utm_source') === 'ig';
+  const ref = encodeURIComponent(fromIg ? 'utm_source=instagram&utm_medium=bio' : 'utm_source=foastudios.com&utm_medium=site');
+  const path = 'play.google.com/store/apps/details?id=com.foalkan.drift&referrer=' + ref;
+  document.getElementById('get').href = 'intent://' + path + '#Intent;scheme=https;action=android.intent.action.VIEW;package=com.android.vending;'
+    + 'S.browser_fallback_url=' + encodeURIComponent('https://' + path) + ';end';
+  if (inApp) document.getElementById('iab-hint').hidden = false;
+})();
+</script>
+<script>
 (() => {
   const T = {
     en: {
       by: "by FOA Studios", eyebrow: "Live wallpapers for Android",
       lede: "<strong>A library of living wallpapers</strong> for your home and lock screen: short loops shared by people. Or make your own from the photos, GIFs and videos on your phone.",
       play: "Get it on Google Play", inside: "See what's inside",
+      iab: "Not opening? Tap the three dots at the top, then \"Open in Chrome\".",
       liveAlt: "Drift's lock screen playing wallpapers from the library, one after another",
       insideH: "Inside the app", insideSub: "Browse and preview the whole library for free, without an account.",
       c1: "Discover", d1: "Featured, New and Popular, with categories and search.",
@@ -293,6 +312,7 @@
       by: "FOA Studios'tan", eyebrow: "Android için canlı duvar kağıtları",
       lede: "Ana ekranın ve kilit ekranın için <strong>canlı duvar kağıtları kütüphanesi</strong>: insanların paylaştığı kısa döngüler. Ya da telefonundaki fotoğraf, GIF ve videolardan kendininkini yap.",
       play: "Google Play'den indir", inside: "İçinde neler var",
+      iab: "Açılmadı mı? Üstteki üç noktaya, sonra \"Chrome'da aç\"a dokun.",
       liveAlt: "Drift'in kilit ekranında kütüphaneden duvar kağıtları art arda oynuyor",
       insideH: "Uygulamanın içi", insideSub: "Kütüphanenin tamamına hesapsız ve ücretsiz göz at, önizle.",
       c1: "Keşfet", d1: "Öne çıkanlar, Yeniler ve Popüler; kategoriler ve arama.",
